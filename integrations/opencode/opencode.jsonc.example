@@ -1,0 +1,90 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Провайдер llama-server на Hexagon NPU (Poco F6).
+  // Сервер должен быть запущен: ~/.poco-f6-npu/bin/start_npu.sh
+  // Alias сервера (--alias) ОБЯЗАН совпадать с modelID ниже.
+  "model": "llamacpp/qwen3.5-4b-base",
+
+  "providers": {
+    "llamacpp": {
+      "name": "llama.cpp (NPU)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "sk-local",
+        // 4B: 5K промпта ≈ 2–4 мин, первый запрос после старта + 60–90 с на графы.
+        // Запас 20 минут — на холодный prefill и троттлинг.
+        "headerTimeout": 1200000,
+        "chunkTimeout": 1200000
+      },
+      // Сэмплирование по умолчанию для llama-server.
+      "body": {
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "top_k": 20,
+        "repeat_penalty": 1.05,
+        // Переиспользовать KV-кэш при совпадении префикса промпта.
+        "cache_prompt": true,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "models": {
+        // Запуск: ~/.poco-f6-npu/bin/start_npu.sh
+        // (Qwen3.5-4B-Q4_0.gguf, alias Qwen3.5-4B, профиль eco, 16K)
+        "qwen3.5-4b-base": {
+          "modelID": "Qwen3.5-4B",
+          "name": "Qwen 3.5 4B base Q4_0 (NPU)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            // Сервер запускается с --reasoning-budget 0.
+            "reasoning": { "supported": false }
+          },
+          // 16K — практический максимум на 12 ГБ: 32K уходит в swap.
+          // input 12K + output 4K = 16K.
+          "limit": {
+            "context": 16384,
+            "input": 12288,
+            "output": 4096
+          }
+        },
+        // Быстрый вариант (запускать по очереди с 4B, не одновременно — один слот):
+        // NPU_MODEL=~/llms/Qwen3.5-2B-IQ4_NL.gguf NPU_ALIAS=qwen35-2b-iq4nl \
+        //   ~/.poco-f6-npu/bin/start_npu.sh
+        // ~24 tok/s на коротком контексте, ~13 tok/s на 16K.
+        // Русская семантика/логика слабее 4B; в агентных задачах склонна зацикливаться.
+        "qwen35-2b-iq4nl": {
+          "modelID": "qwen35-2b-iq4nl",
+          "name": "Qwen 3.5 2B IQ4_NL (NPU, fast)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": false }
+          },
+          "limit": {
+            "context": 16384,
+            "input": 12288,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+
+  // 16K окно: input 12288 + output 4096 = 16384.
+  // Компакция должна начинаться заметно раньше лимита.
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 4000 },
+    "buffer": "10%"
+  },
+
+  // Не даём большим выводам инструментов съедать контекст.
+  "tool_output": {
+    "max_lines": 300,
+    "max_bytes": 12288
+  }
+}
