@@ -1,0 +1,38 @@
+# Модели и веса (никогда не коммитим — только fetch-model.sh)
+*.gguf
+*.gguf.*
+llms/
+models/
+
+# Runtime llama.cpp и нативные библиотеки (ставятся install.sh/update-llama.sh)
+llama-snap/
+bin/
+*.so
+*.so.*
+*.tar.gz
+*.tgz
+*.zip
+*.part
+
+# Логи, pid, локальные конфиги
+*.log
+*.pid
+npu.env
+.env
+.env.*
+
+# Кэши и окружения
+__pycache__/
+*.pyc
+.venv/
+venv/
+.cache/
+.pytest_cache/
+
+# Редакторы / ОС
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
