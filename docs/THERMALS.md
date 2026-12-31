@@ -1,5 +1,7 @@
 # Нагрев, профили и термо-страж
 
+**Русский** | [English](en/THERMALS.md)
+
 Устройство: Poco F6 (SM8635, Hexagon HTP v73), 12 ГБ RAM, Termux без root.
 Модель при замерах: `Qwen3.5-4B-Q4_0.gguf`, 16K, KV q8_0, `--no-host`, `--parallel 1`.
 Дата замеров: декабрь 2026.

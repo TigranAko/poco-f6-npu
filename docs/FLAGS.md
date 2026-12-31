@@ -1,5 +1,7 @@
 # Флаги и переменные: что зачем нужно
 
+**Русский** | [English](en/FLAGS.md)
+
 Конфигурация проверена на Poco F6 (SM8635, Hexagon v73) с `llama.cpp b13024`
 (Snapdragon Android arm64). Команда запуска собирается в `scripts/start_npu.sh`.
 
