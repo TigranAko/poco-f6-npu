@@ -1,5 +1,7 @@
 # Poco F6 NPU — llama.cpp + GGUF + Hexagon HTP0
 
+**Русский** | [English](README.en.md)
+
 [![CI](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml/badge.svg)](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: Termux](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3ddc84?logo=android&logoColor=white)](#требования)
@@ -31,7 +33,8 @@
 - `scripts/status_npu.sh` — статус API, процесса, стража, памяти и температур.
 - `config/npu.env.example` — конфиг (копируется в `~/.poco-f6-npu/npu.env`).
 - `integrations/opencode/opencode.jsonc.example` — пример провайдера `llamacpp` для OpenCode.
-- `docs/` — флаги, замеры, термодинамика, диагностика, заметки об устройстве.
+- `docs/` — флаги, замеры, термодинамика, диагностика, заметки об устройстве (русский).
+- `docs/en/` — то же самое на английском; `README.en.md` — английская версия README.
 - `tests/run.sh` — модульные bash-тесты для скриптов (работают в Termux и Linux CI).
 - `tests/smoke.sh` — проверка репозитория и (опционально) live-тест сервера.
 - `.github/workflows/ci.yml` — GitHub Actions: `bash -n`, ShellCheck, `tests/run.sh`.

@@ -1,5 +1,7 @@
 # Замеры скорости и качества
 
+**Русский** | [English](en/BENCHMARKS.md)
+
 Устройство: Poco F6 (SM8635, Hexagon HTP v73, 12 ГБ RAM), Termux без root.
 Стенд: `llama.cpp` Snapdragon build `b13024`, `-dev HTP0 -ngl 99 -fa on`,
 `--cache-type-k q8_0 --cache-type-v q8_0 --no-host --parallel 1`, контекст 16K, если не указано иное.
