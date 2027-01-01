@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> Engineering log of real problems and fixes: [docs/DECISIONS.md](../DECISIONS.md) (English).
+
 First, gather the facts:
 
 ```bash

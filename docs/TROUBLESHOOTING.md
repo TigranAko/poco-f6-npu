@@ -1,5 +1,7 @@
 # Диагностика проблем
 
+> Журнал реальных проблем и решений: [docs/DECISIONS.md](DECISIONS.md) (на английском).
+
 **Русский** | [English](en/TROUBLESHOOTING.md) | [Հայերեն](hy/TROUBLESHOOTING.md)
 
 Сначала соберите факты:
