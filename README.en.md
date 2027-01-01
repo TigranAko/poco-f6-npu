@@ -1,6 +1,6 @@
 # Poco F6 NPU — llama.cpp + GGUF + Hexagon HTP0
 
-[Русский](README.md) | **English**
+[Русский](README.md) | **English** | [Հայերեն](README.hy.md)
 
 [![CI](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml/badge.svg)](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -35,6 +35,7 @@ temperature guard, and OpenCode integration.
 - `integrations/opencode/opencode.jsonc.example` — example `llamacpp` provider for OpenCode.
 - `docs/` — Russian documentation: flags, benchmarks, thermals, troubleshooting, device notes.
 - `docs/en/` — English documentation: flags, benchmarks, thermals, troubleshooting, device notes.
+- `docs/hy/` — Armenian documentation: flags, benchmarks, thermals, troubleshooting, device notes.
 - `tests/run.sh` — portable bash unit tests for the scripts (work in Termux and Linux CI).
 - `tests/smoke.sh` — repository smoke test and (optionally) a live server test.
 - `.github/workflows/ci.yml` — GitHub Actions: `bash -n`, ShellCheck, `tests/run.sh`.

@@ -1,6 +1,6 @@
 # Диагностика проблем
 
-**Русский** | [English](en/TROUBLESHOOTING.md)
+**Русский** | [English](en/TROUBLESHOOTING.md) | [Հայերեն](hy/TROUBLESHOOTING.md)
 
 Сначала соберите факты:
 

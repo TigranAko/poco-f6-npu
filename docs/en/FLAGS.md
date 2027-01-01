@@ -1,6 +1,6 @@
 # Flags and environment variables
 
-[Русская версия](../FLAGS.md) | **English**
+[Русская версия](../FLAGS.md) | **English** | [Հայերեն](../hy/FLAGS.md)
 
 This configuration has been verified on a Poco F6 (SM8635, Hexagon v73) with `llama.cpp b13024`
 (Snapdragon Android arm64). The launch command is assembled in `scripts/start_npu.sh`.

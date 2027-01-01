@@ -1,6 +1,6 @@
 # Device notes: Poco F6 / SM8635 / Hexagon v73
 
-[Русская версия](../DEVICE_NOTES.md) | **English**
+[Русская версия](../DEVICE_NOTES.md) | **English** | [Հայերեն](../hy/DEVICE_NOTES.md)
 
 The data was collected on a Poco F6 in December 2026. This is not official Qualcomm
 documentation, but the result of practical checks on a specific device and firmware.
