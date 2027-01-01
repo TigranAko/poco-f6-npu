@@ -5,7 +5,9 @@
 Device: Poco F6 (SM8635, Hexagon HTP v73, 12 GB RAM), Termux without root.
 Setup: `llama.cpp` Snapdragon build `b13024`, `-dev HTP0 -ngl 99 -fa on`,
 `--cache-type-k q8_0 --cache-type-v q8_0 --no-host --parallel 1`, 16K context unless stated otherwise.
-Measurements were taken in December 2026. **Numbers depend on temperature, background apps, and swap** —
+Measurements were taken in December 2026. Short-context scenarios for 4B base Q4_0 and 2B IQ4_NL
+were re-measured on January 1, 2027 with the current scripts (`eco`, 16K, 256 output tokens, 2 runs).
+Other rows are earlier December 2026 measurements and were not re-checked. **Numbers depend on temperature, background apps, and swap** —
 treat them as guidelines, not guarantees.
 
 ## Qwen3.5-4B
@@ -14,7 +16,7 @@ treat them as guidelines, not guarantees.
 
 | Scenario | Prompt | Prefill | Decode | Notes |
 |---|---:|---:|---:|---|
-| Short context (~1K), 16K | ~1K | ~21–24 tok/s | ~11.4 tok/s | 900 response tokens in the server log at 16K |
+| Short context (~0.9K), 16K | 928 | ~33.6 tok/s | ~12.7 tok/s | 2 runs, 256 output tokens, eco profile |
 | Long context, 16K | 11,857 | 2210.9 s (36.9 min), 5.36 tok/s | 4.37 tok/s | 15 tokens; swap, heat |
 | OpenCode session, short steps | 380 / 42 / 30 | 21.1 / 18.9 / 18.2 tok/s | 11.6 / 11.4 / 11.5 tok/s | warm server, KV cache |
 
@@ -58,7 +60,7 @@ logical batch, `-ub` is the physical one. With `-b 512`, a 5K prefill on base 4B
 | Model / context | Prefill | Decode | Notes |
 |---|---:|---:|---|
 | 2B Q4_0, ~1.3K | 60.24 tok/s | 24.23 tok/s | 256 tokens in 26.4 s wall |
-| 2B IQ4_NL, ~1.3K | 61.14 tok/s | 24.26 tok/s | same speed, better quality |
+| 2B IQ4_NL, ~1.3K | 84.8 tok/s | 26.7 tok/s | 2 runs, 256 output tokens, eco profile; better quality |
 | 2B Q8_0, ~1.3K | 44.94 tok/s | 16.75 tok/s | slower with no gain in coherence |
 | 2B Q4_0, 12,148 | 27.34 tok/s (444 s) | 14.13 tok/s | needle found exactly |
 | 2B Q4_0, 29,800 (32K) | 14.45 tok/s (2062 s) | 8.96 tok/s | 32K loads; ~6.6 GB RAM used; needle found |
