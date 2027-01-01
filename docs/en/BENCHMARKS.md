@@ -1,6 +1,6 @@
 # Speed and quality benchmarks
 
-[Русская версия](../BENCHMARKS.md) | **English**
+[Русская версия](../BENCHMARKS.md) | **English** | [Հայերեն](../hy/BENCHMARKS.md)
 
 Device: Poco F6 (SM8635, Hexagon HTP v73, 12 GB RAM), Termux without root.
 Setup: `llama.cpp` Snapdragon build `b13024`, `-dev HTP0 -ngl 99 -fa on`,

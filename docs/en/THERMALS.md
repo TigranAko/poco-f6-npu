@@ -1,6 +1,6 @@
 # Heat, profiles, and the thermal guard
 
-[Русская версия](../THERMALS.md) | **English**
+[Русская версия](../THERMALS.md) | **English** | [Հայերեն](../hy/THERMALS.md)
 
 Device: Poco F6 (SM8635, Hexagon HTP v73), 12 GB RAM, Termux without root.
 Model used for measurements: `Qwen3.5-4B-Q4_0.gguf`, 16K, KV q8_0, `--no-host`, `--parallel 1`.
