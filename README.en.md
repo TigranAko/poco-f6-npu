@@ -229,11 +229,14 @@ Numbers depend on temperature and background load; full tables are in
 
 | Model / mode | Prefill | Decode |
 |---|---:|---:|
-| Qwen3.5-4B base Q4_0, short context (~1K) | ~21 tok/s | ~11.4 tok/s |
+| Qwen3.5-4B base Q4_0, short context (~0.9K) | ~33.6 tok/s | ~12.7 tok/s |
 | Qwen3.5-4B base Q4_0, 11.9K | 5.36 tok/s (37 min) | 4.37 tok/s |
-| Qwen3.5-2B IQ4_NL, short context (~1.3K) | ~61 tok/s | ~24.3 tok/s |
+| Qwen3.5-2B IQ4_NL, short context (~1.3K) | ~84.8 tok/s | ~26.7 tok/s |
 | Qwen3.5-2B IQ4_NL, 12.1K | 27.3 tok/s (444 s) | 14.1 tok/s |
 | Qwen3.5-2B IQ4_NL, 29.8K (32K) | 14.5 tok/s (2062 s) | 8.96 tok/s |
+
+Short-context scenarios were re-measured on January 1, 2027 with the current scripts (`eco`, 16K, 256 output tokens).
+Long-context rows are earlier December 2026 measurements and were not re-checked.
 
 Practical choice: **4B base Q4_0** at contexts up to ~8–10K when quality matters;
 **2B IQ4_NL** at 16K when speed and moderate heat matter.
