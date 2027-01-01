@@ -1,6 +1,6 @@
 # Poco F6 NPU — llama.cpp + GGUF + Hexagon HTP0
 
-[Русский](README.md) | [English](README.en.md) | **Հայերեն**
+[Русский](README.ru.md) | [English](README.md) | **Հայերեն**
 
 [![CI](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml/badge.svg)](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -21,6 +21,21 @@
 > Այլ սարքերի և firmware-ների վրա հնարավոր են տարբերություններ, հատկապես FastRPC-ի
 > հասանելիության առումով։
 
+## Կիրառման ոլորտը և կարգավիճակը
+
+**Մեկ սարքի համար ստուգված կարգավորում, ոչ թե ունիվերսալ NPU-գործիք։** Ստուգված է միայն՝
+
+- **Poco F6** (`peridot`), SM8635, Hexagon v73, 12 ԳԲ RAM;
+- **Android 16 / HyperOS 3.0.304.0**՝ աշխատող FastRPC-ով և unsigned PD-ով;
+- **Termux F-Droid-ից**, առանց root-ի, `llama.cpp b13024` Snapdragon runtime-ով։
+
+Եթե սարքը, firmware-ը կամ runtime-ի build-ը տարբերվում են, նախ գործարկեք `scripts/check-device.sh`-ը և սպասեք տարբերությունների։
+Սկրիպտները չեն շրջանցում bootloader-ի արգելքները և firmware-ի սահմանափակումները։
+Տես [Պահանջներ](#պահանջներ), [Սահմանափակումներ](#սահմանափակումներ) և [Ինժեներական նշումներ](docs/DECISIONS.md) (անգլերեն)։
+
+Ինչ սպասել. 4B-ն գործնական է մինչև ~8–10K կոնտեքստ, 2B-ն՝ մինչև 16K; առաջին հարցումը սառը է՝ 60–90 վրկ;
+հարցումները մշակվում են մեկ առ մեկ; ջերմային պաշտպանը գեներացիան դադարի է դնում մարտկոցի ≥ 40 °C դեպքում։
+
 ## Ինչ կա ներսում
 
 - `scripts/install.sh` — Termux-ի կախվածությունների, `llama.cpp` runtime-ի (`b13024`) և սկրիպտների տեղադրում։
@@ -35,6 +50,7 @@
 - `config/npu.env.example` — կարգավորման ձևանմուշ (պատճենվում է `~/.poco-f6-npu/npu.env`)։
 - `integrations/opencode/opencode.jsonc.example` — `llamacpp` պրովայդերի օրինակ OpenCode-ի համար։
 - `docs/` — փաստաթղթեր ռուսերեն, `docs/en/` — անգլերեն, `docs/hy/` — հայերեն։
+- `docs/DECISIONS.md` — ինժեներական նշումներ անգլերենով. խնդիրներ, պատճառներ, լուծումներ, ստուգում։
 - `tests/run.sh` — սկրիպտների բաշ-միավոր թեստեր (աշխատում են Termux-ում և Linux CI-ում)։
 - `tests/smoke.sh` — պահոցի արագ ստուգում և (ըստ ցանկության) սերվերի live-թեստ։
 - `.github/workflows/ci.yml` — GitHub Actions՝ `bash -n`, ShellCheck, `tests/run.sh`։

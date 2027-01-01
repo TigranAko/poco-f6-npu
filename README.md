@@ -1,272 +1,294 @@
 # Poco F6 NPU — llama.cpp + GGUF + Hexagon HTP0
 
-**Русский** | [English](README.en.md) | [Հայերեն](README.hy.md)
+[Русский](README.ru.md) | **English** | [Հայերեն](README.hy.md)
 
 [![CI](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml/badge.svg)](https://github.com/TigranAko/poco-f6-npu/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: Termux](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3ddc84?logo=android&logoColor=white)](#требования)
-[![SoC: SM8635](https://img.shields.io/badge/SoC-SM8635%20%C2%B7%20Hexagon%20v73-ff6b00)](docs/DEVICE_NOTES.md)
+[![Platform: Termux](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3ddc84?logo=android&logoColor=white)](#requirements)
+[![SoC: SM8635](https://img.shields.io/badge/SoC-SM8635%20%C2%B7%20Hexagon%20v73-ff6b00)](docs/en/DEVICE_NOTES.md)
 [![Runtime: llama.cpp b13024](https://img.shields.io/badge/llama.cpp-b13024-1f6feb)](scripts/update-llama.sh)
 [![Format: GGUF](https://img.shields.io/badge/model-GGUF%20Q4__0-8a2be2)](scripts/fetch-model.sh)
 
-Запуск локальных LLM (Qwen3.5 4B / 2B, GGUF) на **Hexagon NPU (HTP0, v73)** Poco F6
-(SM8635, Snapdragon 8s Gen 3, кодовое имя `peridot`) из **Termux без root** через официальный
+Run local LLMs (Qwen3.5 4B / 2B, GGUF) on the **Hexagon NPU (HTP0, v73)** of a Poco F6
+(SM8635, Snapdragon 8s Gen 3, codename `peridot`) from **Termux without root** using the official
 [`llama.cpp`](https://github.com/ggml-org/llama.cpp) Snapdragon runtime.
 
-Репозиторий — это готовый набор скриптов: установка runtime, проверка устройства, загрузка
-моделей, запуск `llama-server` с проверенными для v73 флагами, профили охлаждения, термо-страж
-по температуре батареи и интеграция с OpenCode.
+This repository is a ready-to-use set of scripts: runtime installation, device checks, model
+downloads, launching `llama-server` with flags verified for v73, cooling profiles, a battery
+temperature guard, and OpenCode integration.
 
-> Проверено на Poco F6, 12 ГБ RAM, Android 16 / HyperOS 3.0.304.0, `llama.cpp b13024`.
-> На других устройствах и прошивках возможны отличия, особенно в доступности FastRPC.
+> Verified on Poco F6, 12 GB RAM, Android 16 / HyperOS 3.0.304.0, `llama.cpp b13024`.
+> Other devices and firmware versions may behave differently, especially regarding FastRPC availability.
 
-## Что внутри
+## Scope and status
 
-- `scripts/install.sh` — установка зависимостей Termux, runtime `llama.cpp` (`b13024`) и скриптов.
-- `scripts/start_npu.sh` — запуск `llama-server` на `HTP0` (`-dev HTP0 -ngl 99 --no-host`),
-  профили `eco / cool / battery / burst`, термо-страж, `--temps`, `--stop`.
-- `scripts/llama-env.sh` — `PATH`, `LD_LIBRARY_PATH`, `ADSP_LIBRARY_PATH`, `GGML_HEXAGON_NHMX=0`.
-- `scripts/thermal_guard.sh` — пауза `SIGSTOP` при батарее ≥ 40 °C и возврат `SIGCONT` при ≤ 38.5 °C.
-- `scripts/check-device.sh` — проверка SoC/Hexagon, FastRPC, unsigned PD, runtime, RAM, батареи.
-- `scripts/fetch-model.sh` — загрузка проверенных GGUF с HuggingFace и сверка sha256.
-- `scripts/update-llama.sh` — установка/обновление runtime `llama.cpp` Snapdragon.
-- `scripts/status_npu.sh` — статус API, процесса, стража, памяти и температур.
-- `config/npu.env.example` — конфиг (копируется в `~/.poco-f6-npu/npu.env`).
-- `integrations/opencode/opencode.jsonc.example` — пример провайдера `llamacpp` для OpenCode.
-- `docs/` — флаги, замеры, термодинамика, диагностика, заметки об устройстве (русский).
-- `docs/en/` — то же самое на английском; `README.en.md` — английская версия README.
-- `docs/hy/` — то же самое на армянском; `README.hy.md` — армянская версия README.
-- `tests/run.sh` — модульные bash-тесты для скриптов (работают в Termux и Linux CI).
-- `tests/smoke.sh` — проверка репозитория и (опционально) live-тест сервера.
+**Validated single-device setup, not a universal NPU toolkit.** Tested only on:
+
+- **Poco F6** (`peridot`), SM8635, Hexagon v73, 12 GB RAM;
+- **Android 16 / HyperOS 3.0.304.0** with working FastRPC and unsigned PD;
+- **Termux from F-Droid**, no root, `llama.cpp b13024` Snapdragon runtime.
+
+If your device, firmware, or runtime build differs, run `scripts/check-device.sh` first and expect differences.
+The scripts do not bypass bootloader locks or firmware restrictions.
+See [Requirements](#requirements), [Limitations](#limitations), and [Engineering notes](docs/DECISIONS.md).
+
+What to expect: 4B is practical up to ~8–10K context, 2B up to 16K; the first request is 60–90 s cold;
+requests are processed one at a time; the thermal guard pauses generation at battery ≥ 40 °C.
+
+## Contents
+
+- `scripts/install.sh` — installs Termux dependencies, the `llama.cpp` runtime (`b13024`) and the scripts.
+- `scripts/start_npu.sh` — launches `llama-server` on `HTP0` (`-dev HTP0 -ngl 99 --no-host`),
+  with `eco / cool / battery / burst` profiles, the thermal guard, `--temps`, and `--stop`.
+- `scripts/llama-env.sh` — sets `PATH`, `LD_LIBRARY_PATH`, `ADSP_LIBRARY_PATH`, and `GGML_HEXAGON_NHMX=0`.
+- `scripts/thermal_guard.sh` — pauses with `SIGSTOP` at battery ≥ 40 °C and resumes with `SIGCONT` at ≤ 38.5 °C.
+- `scripts/check-device.sh` — checks SoC/Hexagon, FastRPC, unsigned PD, runtime, RAM, and battery.
+- `scripts/fetch-model.sh` — downloads verified GGUF models from HuggingFace and checks sha256.
+- `scripts/update-llama.sh` — installs/updates the `llama.cpp` Snapdragon runtime.
+- `scripts/status_npu.sh` — reports API, process, guard, memory, and temperature status.
+- `config/npu.env.example` — configuration template (copied to `~/.poco-f6-npu/npu.env`).
+- `integrations/opencode/opencode.jsonc.example` — example `llamacpp` provider for OpenCode.
+- `docs/` — Russian documentation: flags, benchmarks, thermals, troubleshooting, device notes.
+- `docs/en/` — English documentation: flags, benchmarks, thermals, troubleshooting, device notes.
+- `docs/hy/` — Armenian documentation: flags, benchmarks, thermals, troubleshooting, device notes.
+- `docs/DECISIONS.md` — English engineering notes: problems, causes, fixes, verification.
+- `tests/run.sh` — portable bash unit tests for the scripts (work in Termux and Linux CI).
+- `tests/smoke.sh` — repository smoke test and (optionally) a live server test.
 - `.github/workflows/ci.yml` — GitHub Actions: `bash -n`, ShellCheck, `tests/run.sh`.
 
-## Требования
+> Script output and messages are currently in Russian; this does not affect functionality.
+> Russian docs live in `docs/`, English in `docs/en/`, Armenian in `docs/hy/`;
+> the engineering notes are in English in `docs/DECISIONS.md`.
 
-- **Poco F6** (`peridot`), SoC **SM8635**, Hexagon **v73**, 12 ГБ RAM.
-  Теоретически подойдут другие устройства на SM8635, но проверено только на Poco F6.
-- **Termux** из F-Droid (версия из Play Store устарела) + приложение **Termux:API** из F-Droid.
-- Пакеты Termux: `curl`, `tar`, `python`, `termux-api` (ставит `install.sh`).
-- ~1 ГБ на runtime и 1.2–2.6 ГБ на модель; root **не нужен**.
-- Прошивка не должна блокировать FastRPC/unsigned PD. На стоковой HyperOS проверенной версии
-  всё работает; на некоторых сборках возможны ошибки `0x80000406` / `0x80000414`
-  (см. [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)).
+## Requirements
 
-## Быстрый старт
+- **Poco F6** (`peridot`), SoC **SM8635**, Hexagon **v73**, 12 GB RAM.
+  Other SM8635 devices should theoretically work, but only the Poco F6 has been verified.
+- **Termux** from F-Droid (the Play Store version is outdated) + the **Termux:API** app from F-Droid.
+- Termux packages: `curl`, `tar`, `python`, `termux-api` (installed by `install.sh`).
+- ~1 GB for the runtime and 1.2–2.6 GB per model; root is **not** required.
+- The firmware must not block FastRPC/unsigned PD. It works on the tested stock HyperOS build;
+  some builds may return `0x80000406` / `0x80000414`
+  (see [docs/en/TROUBLESHOOTING.md](docs/en/TROUBLESHOOTING.md)).
+
+## Quick start
 
 ```bash
 pkg update && pkg install -y git
 git clone https://github.com/TigranAko/poco-f6-npu.git
 cd poco-f6-npu
 
-# runtime llama.cpp b13024 + скрипты + модель Qwen3.5-4B Q4_0 (~2.58 ГБ)
+# llama.cpp runtime b13024 + scripts + Qwen3.5-4B Q4_0 model (~2.58 GB)
 bash scripts/install.sh --with-model
 
-# проверка устройства (ожидаем FAIL=0)
+# device check (expect FAIL=0)
 ~/.poco-f6-npu/bin/check-device.sh
 
-# запуск (профиль eco, контекст 16K, термо-страж включён)
+# start (eco profile, 16K context, thermal guard enabled)
 ~/.poco-f6-npu/bin/start_npu.sh
 
-# проверка API
+# verify the API
 curl -s http://127.0.0.1:8080/health
 curl -s http://127.0.0.1:8080/v1/models
 ```
 
-Пример запроса:
+Example request:
 
 ```bash
 curl -s http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen3.5-4B","messages":[{"role":"user","content":"Привет! Ответь одним предложением."}],"max_tokens":64}'
+  -d '{"model":"Qwen3.5-4B","messages":[{"role":"user","content":"Hello! Answer in one sentence."}],"max_tokens":64}'
 ```
 
-Остановка:
+Stop the server:
 
 ```bash
 ~/.poco-f6-npu/bin/start_npu.sh --stop
 ```
 
-`install.sh` кладёт скрипты в `~/.poco-f6-npu/bin`, конфиг — в `~/.poco-f6-npu/npu.env`,
-runtime — в `~/.poco-f6-npu/llama-snap/current`. Скрипты из `scripts/` тоже можно запускать
-напрямую из репозитория. Модели в репозиторий не входят.
+`install.sh` places the scripts in `~/.poco-f6-npu/bin`, the config in `~/.poco-f6-npu/npu.env`,
+and the runtime in `~/.poco-f6-npu/llama-snap/current`. Scripts in `scripts/` can also be run
+directly from the repository. Models are not included in the repository.
 
-Другие режимы установки:
+Other installation modes:
 
 ```bash
-bash scripts/install.sh                 # runtime b13024 + скрипты, без модели
-bash scripts/install.sh --build latest  # последний release llama.cpp (может быть не проверен на v73)
-bash scripts/install.sh --no-deps       # не вызывать pkg install
+bash scripts/install.sh                 # runtime b13024 + scripts, no model
+bash scripts/install.sh --build latest  # latest llama.cpp release (may not be verified on v73)
+bash scripts/install.sh --no-deps       # do not run pkg install
 ```
 
-## Модели
+## Models
 
 ```bash
 ~/.poco-f6-npu/bin/fetch-model.sh --list
-~/.poco-f6-npu/bin/fetch-model.sh qwen35-4b-q4_0     # 4B base Q4_0, рекомендуется
-~/.poco-f6-npu/bin/fetch-model.sh qwen35-2b-iq4_nl   # 2B IQ4_NL, быстрая
+~/.poco-f6-npu/bin/fetch-model.sh qwen35-4b-q4_0     # 4B base Q4_0, recommended
+~/.poco-f6-npu/bin/fetch-model.sh qwen35-2b-iq4_nl   # 2B IQ4_NL, fast
 ```
 
-| Имя | Файл | Размер | Когда использовать |
+| Name | File | Size | When to use |
 |---|---|---:|---|
-| `qwen35-4b-q4_0` | `Qwen3.5-4B-Q4_0.gguf` | 2.58 ГБ | лучшее качество (логика, код, русский) |
-| `qwen35-2b-iq4_nl` | `Qwen3.5-2B-IQ4_NL.gguf` | 1.21 ГБ | скорость и меньше нагрева; слабее в логике и русском |
+| `qwen35-4b-q4_0` | `Qwen3.5-4B-Q4_0.gguf` | 2.58 GB | best quality (reasoning, code, Russian) |
+| `qwen35-2b-iq4_nl` | `Qwen3.5-2B-IQ4_NL.gguf` | 1.21 GB | speed and lower heat; weaker reasoning and Russian |
 
-Модели качаются с HuggingFace (`unsloth/Qwen3.5-4B-GGUF`, `unsloth/Qwen3.5-2B-GGUF`,
-лицензия Apache-2.0) и проверяются по sha256. Другие модели:
+Models are downloaded from HuggingFace (`unsloth/Qwen3.5-4B-GGUF`, `unsloth/Qwen3.5-2B-GGUF`,
+Apache-2.0 license) and verified by sha256. Using another model:
 
 ```bash
 NPU_MODEL=~/llms/Qwen3.5-2B-IQ4_NL.gguf \
 NPU_ALIAS=qwen35-2b-iq4nl ~/.poco-f6-npu/bin/start_npu.sh
 ```
 
-Проверены форматы **Q4_0**, **Q8_0** и **IQ4_NL**. K-кванты (`Q4_K_M` и т.п.) на Hexagon
-целенаправленно не тестировались — используйте их на свой риск.
+Formats **Q4_0**, **Q8_0**, and **IQ4_NL** have been verified. K-quants (`Q4_K_M`, etc.) have
+not been intentionally tested on Hexagon — use them at your own risk.
 
-## Профили
+## Profiles
 
-| Профиль | Аргумент | Power mode | batch / ub | Потоки | Когда |
+| Profile | Flag | Power mode | batch / ub | Threads | When |
 |---|---|---|---:|---:|---|
-| `eco` (по умолчанию) | — | `balanced` | 512 / 128 | 4 | повседневно, меньше всего тепла |
-| `battery` | `--battery` | `power_saver` | 256 / 64 | 2 | забота о батарее, самый холодный |
-| `cool` | `--cool` | `sustained_high_performance` | 1024 / 256 | 4 | компромисс |
-| `burst` | `--burst` | `burst` | 2048 / 512 | 6 | максимальная скорость, сильно греется |
+| `eco` (default) | — | `balanced` | 512 / 128 | 4 | everyday use, least heat |
+| `battery` | `--battery` | `power_saver` | 256 / 64 | 2 | battery care, coolest |
+| `cool` | `--cool` | `sustained_high_performance` | 1024 / 256 | 4 | compromise |
+| `burst` | `--burst` | `burst` | 2048 / 512 | 6 | maximum speed, heats up a lot |
 
-Профиль можно задать через `NPU_PROFILE=battery` или аргументом (`--battery`, `--care`, `--cool`,
-`--burst`, `--fast`). Замеры и нагрев — в [docs/THERMALS.md](docs/THERMALS.md) и
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Select a profile with `NPU_PROFILE=battery` or a flag (`--battery`, `--care`, `--cool`,
+`--burst`, `--fast`). Measurements and thermals: [docs/en/THERMALS.md](docs/en/THERMALS.md) and
+[docs/en/BENCHMARKS.md](docs/en/BENCHMARKS.md).
 
-## Конфигурация
+## Configuration
 
-`install.sh` создаёт `~/.poco-f6-npu/npu.env` (шаблон — `config/npu.env.example`).
-Переменные окружения имеют приоритет над файлом.
+`install.sh` creates `~/.poco-f6-npu/npu.env` (template: `config/npu.env.example`).
+Environment variables take precedence over the file.
 
-| Переменная | По умолчанию | Назначение |
+| Variable | Default | Purpose |
 |---|---|---|
-| `NPU_HOME` | `~/.poco-f6-npu` | runtime, логи, pid-файлы |
-| `NPU_ENV_FILE` | `$NPU_HOME/npu.env` | файл конфига |
-| `NPU_MODELS_DIR` | `~/llms` | каталог моделей |
-| `NPU_MODEL` | `$NPU_MODELS_DIR/Qwen3.5-4B-Q4_0.gguf` | GGUF-модель |
-| `NPU_ALIAS` | по имени файла | alias в `/v1/models` (должен совпадать с OpenCode) |
-| `NPU_CTX` | `16384` | контекст; 24576+ — swap, 32K не рекомендуется |
-| `NPU_HOST` / `NPU_PORT` | `127.0.0.1` / `8080` | адрес API |
-| `NPU_PROFILE` | `eco` | профиль по умолчанию |
-| `NPU_GUARD` | `1` | `0` — отключить термо-страж |
-| `NPU_BATTERY_MAX` / `NPU_BATTERY_RESUME` | `40` / `38.5` | пороги паузы/возврата, °C |
-| `NPU_GUARD_INTERVAL` | `15` | период опроса батареи, с |
-| `NPU_START_TIMEOUT` | `180` | ожидание `/health` после старта, с |
+| `NPU_HOME` | `~/.poco-f6-npu` | runtime, logs, pid files |
+| `NPU_ENV_FILE` | `$NPU_HOME/npu.env` | config file |
+| `NPU_MODELS_DIR` | `~/llms` | model directory |
+| `NPU_MODEL` | `$NPU_MODELS_DIR/Qwen3.5-4B-Q4_0.gguf` | GGUF model |
+| `NPU_ALIAS` | derived from filename | alias in `/v1/models` (must match OpenCode) |
+| `NPU_CTX` | `16384` | context; 24576+ uses swap, 32K not recommended |
+| `NPU_HOST` / `NPU_PORT` | `127.0.0.1` / `8080` | API address |
+| `NPU_PROFILE` | `eco` | default profile |
+| `NPU_GUARD` | `1` | `0` disables the thermal guard |
+| `NPU_BATTERY_MAX` / `NPU_BATTERY_RESUME` | `40` / `38.5` | pause/resume thresholds, °C |
+| `NPU_GUARD_INTERVAL` | `15` | battery polling interval, seconds |
+| `NPU_START_TIMEOUT` | `180` | time to wait for `/health` after start, seconds |
 
-Примеры:
+Examples:
 
 ```bash
 NPU_CTX=8192 ~/.poco-f6-npu/bin/start_npu.sh --battery
 NPU_BATTERY_MAX=39.5 NPU_BATTERY_RESUME=38 ~/.poco-f6-npu/bin/start_npu.sh
 NPU_GUARD=0 ~/.poco-f6-npu/bin/start_npu.sh --burst
-NPU_HOST=0.0.0.0 NPU_PORT=8080 ~/.poco-f6-npu/bin/start_npu.sh   # доступ с ПК (без авторизации!)
+NPU_HOST=0.0.0.0 NPU_PORT=8080 ~/.poco-f6-npu/bin/start_npu.sh   # access from a PC (no auth!)
 ```
 
-> `--host 0.0.0.0` открывает API без пароля всем в локальной сети. Используйте только в доверенной сети.
+> `--host 0.0.0.0` exposes the API without a password to everyone on the local network.
+> Use it only on a trusted network.
 
-## Термо-страж
+## Thermal guard
 
-Непрерывная генерация на Poco F6 греет батарею выше 40 °C за несколько минут, поэтому страж
-включён по умолчанию:
+Continuous generation on the Poco F6 heats the battery above 40 °C within minutes, so the guard
+is enabled by default:
 
-- каждые 15 с читает температуру батареи через `termux-battery-status`;
-- при **≥ 40 °C** ставит `llama-server` на паузу (`SIGSTOP`) — процесс, модель и KV-кэш
-  остаются в памяти, текущий запрос ждёт;
-- при **≤ 38.5 °C** возвращает работу (`SIGCONT`), запрос доигрывается;
-- если `termux-api` не установлен, сервер всё равно запустится, но с предупреждением и без стража.
+- reads the battery temperature through `termux-battery-status` every 15 seconds;
+- at **≥ 40 °C** pauses `llama-server` (`SIGSTOP`) — the process, model, and KV cache
+  stay in memory and the current request waits;
+- at **≤ 38.5 °C** resumes it (`SIGCONT`) and the request finishes;
+- if `termux-api` is missing, the server still starts, but with a warning and without the guard.
 
-Лог: `~/.poco-f6-npu/thermal-guard.log`, статус: `start_npu.sh --temps` или `status_npu.sh`.
-Подробности и правила охлаждения — [docs/THERMALS.md](docs/THERMALS.md).
+Log: `~/.poco-f6-npu/thermal-guard.log`; status: `start_npu.sh --temps` or `status_npu.sh`.
+Details and cooling guidelines: [docs/en/THERMALS.md](docs/en/THERMALS.md).
 
 ## OpenCode
 
-Скопируйте пример и поправьте при необходимости:
+Copy the example and adjust it if needed:
 
 ```bash
 mkdir -p ~/.config/opencode
 cp integrations/opencode/opencode.jsonc.example ~/.config/opencode/opencode.jsonc
 ```
 
-В примере провайдер `llamacpp` смотрит на `http://127.0.0.1:8080/v1`, модели:
-`llamacpp/qwen3.5-4b-base` (`modelID: "Qwen3.5-4B"`) и `llamacpp/qwen35-2b-iq4nl`
-(`modelID: "qwen35-2b-iq4nl"`). **Alias сервера и `modelID` в OpenCode должны совпадать.**
-Для 4B base `start_npu.sh` сам выбирает alias `Qwen3.5-4B`.
+The example provider `llamacpp` points to `http://127.0.0.1:8080/v1`, with models:
+`llamacpp/qwen3.5-4b-base` (`modelID: "Qwen3.5-4B"`) and `llamacpp/qwen35-2b-iq4nl`
+(`modelID: "qwen35-2b-iq4nl"`). **The server alias and the OpenCode `modelID` must match.**
+For the 4B base model, `start_npu.sh` automatically selects the alias `Qwen3.5-4B`.
 
-Важно для OpenCode:
+Important notes for OpenCode:
 
-- лимит контекста 16384, input 12288, output 4096 — 16K это практический предел на 12 ГБ;
-- таймауты 20 минут: холодный prefill 5K токенов занимает ~2–4 минуты, а первый запрос после
-  старта сервера дополнительно 60–90 с компилирует графы;
-- `"cache_prompt": true` — KV-кэш переиспользуется, второй шаг с tool-result обрабатывается секунды;
-- не перезапускайте сервер между запросами без нужды;
-- для слабых 2B-моделей ограничивайте число шагов агента: они склонны зацикливаться на правках.
+- context limit 16384, input 12288, output 4096 — 16K is the practical limit on 12 GB;
+- 20-minute timeouts: a cold 5K-token prefill takes ~2–4 minutes, and the first request after
+  server start spends another 60–90 seconds compiling graphs;
+- `"cache_prompt": true` — the KV cache is reused, so a second step with a tool result takes seconds;
+- do not restart the server between requests unless necessary;
+- for weaker 2B models, limit the number of agent steps: they tend to loop on edits.
 
-## Ограничения
+## Limitations
 
-- **16K — практический предел** для 4B на 12 ГБ. На 10K уже используется swap; 32K уходит в swap
-  и резко замедляется. Для 4B на длинном контексте decode падает до ~4–5 tok/s.
-- **Первый запрос холодный**: 60–90 с на компиляцию графов (в `prompt_ms` не входит).
-- **Батарея — главный ограничитель**: при непрерывной генерации она нагревается до 40–45 °C;
-  страж ограничивает нагрев паузами, а не отменяет его.
-- **Один слот** (`--parallel 1`): запросы обрабатываются последовательно.
-- **Только Hexagon v73 и проверенный build `b13024`**: флаги `NHMX=0`, `FA_SELECT=3`, `OPLOWER=1`
-  подобраны под v73; на других Hexagon и новых сборках поведение может отличаться.
-- **FastRPC зависит от прошивки**: скрипт не обходит блокировки загрузчика и не требует root.
-- **Качество 4B** ниже облачных моделей: для больших репозиториев и сложных архитектурных задач
-  используйте облако, локально — короткие задачи, объяснения, простые правки.
+- **16K is the practical limit** for 4B on 12 GB. Swap is already used at 10K; 32K goes into swap
+  and slows down dramatically. For 4B at long context, decode drops to ~4–5 tok/s.
+- **The first request is cold**: 60–90 seconds to compile graphs (not included in `prompt_ms`).
+- **The battery is the main constraint**: continuous generation heats it to 40–45 °C;
+  the guard limits heating with pauses rather than eliminating it.
+- **One slot** (`--parallel 1`): requests are processed sequentially.
+- **Hexagon v73 and the verified build `b13024` only**: the flags `NHMX=0`, `FA_SELECT=3`,
+  `OPLOWER=1` are tuned for v73; other Hexagon versions and newer builds may behave differently.
+- **FastRPC depends on the firmware**: the scripts do not bypass bootloader locks and do not require root.
+- **4B quality** is below cloud models: use the cloud for large repositories and complex
+  architectural tasks, and run short tasks, explanations, and simple edits locally.
 
-## Результаты (кратко)
+## Results (summary)
 
-Условия: Poco F6, `llama.cpp b13024`, `--no-host`, KV q8_0, `--parallel 1`, контекст 16K.
-Цифры зависят от температуры и фоновой нагрузки; полные таблицы — в
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Conditions: Poco F6, `llama.cpp b13024`, `--no-host`, KV q8_0, `--parallel 1`, 16K context.
+Numbers depend on temperature and background load; full tables are in
+[docs/en/BENCHMARKS.md](docs/en/BENCHMARKS.md).
 
-| Модель / режим | Prefill | Decode |
+| Model / mode | Prefill | Decode |
 |---|---:|---:|
-| Qwen3.5-4B base Q4_0, короткий контекст (~0.9K) | ~33.6 tok/s | ~12.7 tok/s |
-| Qwen3.5-4B base Q4_0, 11.9K | 5.36 tok/s (37 мин) | 4.37 tok/s |
-| Qwen3.5-2B IQ4_NL, короткий контекст (~1.3K) | ~84.8 tok/s | ~26.7 tok/s |
-| Qwen3.5-2B IQ4_NL, 12.1K | 27.3 tok/s (444 с) | 14.1 tok/s |
-| Qwen3.5-2B IQ4_NL, 29.8K (32K) | 14.5 tok/s (2062 с) | 8.96 tok/s |
+| Qwen3.5-4B base Q4_0, short context (~0.9K) | ~33.6 tok/s | ~12.7 tok/s |
+| Qwen3.5-4B base Q4_0, 11.9K | 5.36 tok/s (37 min) | 4.37 tok/s |
+| Qwen3.5-2B IQ4_NL, short context (~1.3K) | ~84.8 tok/s | ~26.7 tok/s |
+| Qwen3.5-2B IQ4_NL, 12.1K | 27.3 tok/s (444 s) | 14.1 tok/s |
+| Qwen3.5-2B IQ4_NL, 29.8K (32K) | 14.5 tok/s (2062 s) | 8.96 tok/s |
 
-Короткие сценарии перепроверены 1 января 2027 года на текущих скриптах (`eco`, 16K, 256 токенов ответа).
-Длинные строки — более ранние замеры декабря 2026 года и не перепроверялись.
+Short-context scenarios were re-measured on January 1, 2027 with the current scripts (`eco`, 16K, 256 output tokens).
+Long-context rows are earlier December 2026 measurements and were not re-checked.
 
-Практический выбор: **4B base Q4_0** на контексте до ~8–10K, когда важно качество;
-**2B IQ4_NL** на 16K, когда важны скорость и умеренный нагрев.
+Practical choice: **4B base Q4_0** at contexts up to ~8–10K when quality matters;
+**2B IQ4_NL** at 16K when speed and moderate heat matter.
 
-## Диагностика
+## Diagnostics
 
 ```bash
-~/.poco-f6-npu/bin/start_npu.sh --temps     # температуры и статус стража
-~/.poco-f6-npu/bin/status_npu.sh            # API, процесс, память, батарея
-~/.poco-f6-npu/bin/check-device.sh          # проверка устройства и runtime
-tail -n 50 ~/.poco-f6-npu/llama-server.log  # лог сервера
+~/.poco-f6-npu/bin/start_npu.sh --temps     # temperatures and thermal guard status
+~/.poco-f6-npu/bin/status_npu.sh            # API, process, memory, battery
+~/.poco-f6-npu/bin/check-device.sh          # device and runtime checks
+tail -n 50 ~/.poco-f6-npu/llama-server.log  # server log
 ```
 
-Частые проблемы (`0x80000406`, `0x80000414`, `fastrpc_mmap`, swap, «сервер не отвечает») —
-в [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Common issues (`0x80000406`, `0x80000414`, `fastrpc_mmap`, swap, "server not responding") are
+covered in [docs/en/TROUBLESHOOTING.md](docs/en/TROUBLESHOOTING.md).
 
-## Проверка
+## Testing
 
 ```bash
-bash tests/run.sh                   # модульные тесты (portable: Termux и Linux CI)
+bash tests/run.sh                   # unit tests (portable: Termux and Linux CI)
 bash tests/smoke.sh                 # bash -n, --help, --temps, check-device
-SMOKE_LIVE=1 bash tests/smoke.sh    # + старт сервера на порту 18080, /health, /v1/models, stop
+SMOKE_LIVE=1 bash tests/smoke.sh    # + start server on port 18080, /health, /v1/models, stop
 ```
 
-`tests/run.sh` и та же связка `bash -n` + ShellCheck + `tests/run.sh` запускаются в GitHub Actions
-на каждый push в `main` и pull request. Live-тест требует установленный runtime и модель и не
-запускается, если `llama-server` уже работает.
+`tests/run.sh` and the same `bash -n` + ShellCheck + `tests/run.sh` pipeline run in GitHub Actions
+on every push to `main` and on pull requests. The live test requires an installed runtime and a
+model, and does not run if `llama-server` is already running.
 
-## Лицензии
+## Licenses
 
-- Код репозитория — [MIT](LICENSE).
-- `llama.cpp` загружается из официальных релизов `ggml-org/llama.cpp` (MIT).
-- Модели Qwen3.5 — Apache-2.0 (кванты — Unsloth); скачиваются отдельно и в репозиторий не входят.
+- Repository code — [MIT](LICENSE).
+- `llama.cpp` is downloaded from official `ggml-org/llama.cpp` releases (MIT).
+- Qwen3.5 models — Apache-2.0 (quantizations by Unsloth); downloaded separately and not included
+  in the repository.
 
-Документация по устройству и флагам: [docs/DEVICE_NOTES.md](docs/DEVICE_NOTES.md),
-[docs/FLAGS.md](docs/FLAGS.md), [docs/BENCHMARKS.md](docs/BENCHMARKS.md),
-[docs/THERMALS.md](docs/THERMALS.md), [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Device notes and flags documentation: [docs/en/DEVICE_NOTES.md](docs/en/DEVICE_NOTES.md),
+[docs/en/FLAGS.md](docs/en/FLAGS.md), [docs/en/BENCHMARKS.md](docs/en/BENCHMARKS.md),
+[docs/en/THERMALS.md](docs/en/THERMALS.md), [docs/en/TROUBLESHOOTING.md](docs/en/TROUBLESHOOTING.md).
